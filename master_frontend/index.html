@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Auth</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+   <body class="bg-cyan-400 h-screen flex items-center justify-center">
+
+  <div class="w-full  max-w-md bg-cyan-800 shadow-xl rounded-xl p-8" id="form-container">
+
+    <!-- LOGIN FORM -->
+    <div id="login">
+      <h2 class="text-3xl text-white font-bold text-center mb-6">Login</h2>
+
+       <input type="email"   id="loginEmail"  placeholder="Email"
+     class="w-full mb-3 px-4 py-2 border border-gray-300 rounded-lg bg-cyan-100 text-gray-800  focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 transition"/>
+
+
+      <input type="password" id="loginPassword" placeholder="Password"
+        class="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
+
+      <button onclick="login()"
+        class="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+        Login
+      </button>
+
+      <p class="text-center text-sm mt-4 text-white cursor-pointer hover:underline"
+         onclick="showRegister()">
+        Create account
+      </p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="register" style="display:none;">
+      <h2 class="text-2xl font-bold text-center mb-6">Register</h2>
+
+      <input type="text" id="regName" placeholder="Name"
+        class="w-full text-white mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 " />
+
+      <input type="email" id="regEmail" placeholder="Email"
+        class="w-full mb-3   text-white px-4 py-2 border rounded-lg focus:outline-none focus:ring-2" />
+
+      <input type="password" id="regPassword" placeholder="Password"
+        class="w-full mb-3 px-4 py-2  text-white border rounded-lg focus:outline-none focus:ring-2" />
+
+      <button onclick="register()"
+        class="w-full bg-green-600 text-white py-2 rounded-lg font-semibold hover:bg-green-700 transition">
+        Register
+      </button>
+
+      <p class="text-center text-sm mt-4  text-white cursor-pointer hover:underline"
+         onclick="showLogin()">
+        Already have an account?
+      </p>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="profile" style="display:none;">
+      <h2 class="text-2xl text-white font-bold text-center mb-4" id="welcomeMessage"></h2>
+
+      <div class="bg-gray-100 p-6 rounded-lg shadow-md mb-4 text-gray-700">
+        <p><strong>ID:</strong> <span id="profileId"></span></p>
+        <p><strong>Name:</strong> <span id="profileName"></span></p>
+        <p><strong>Email:</strong> <span id="profileEmail"></span></p>
+      </div>
+
+      <button onclick="logout()"
+        class="w-full bg-red-600 text-white py-2 rounded-lg font-semibold hover:bg-red-700 transition">
+        Logout
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    const API = "http://localhost:5000/api/user";
+
+    const loginForm = document.getElementById("login");
+    const registerForm = document.getElementById("register");
+    const profileForm = document.getElementById("profile");
+
+    const profileId = document.getElementById("profileId");
+    const profileName = document.getElementById("profileName");
+    const profileEmail = document.getElementById("profileEmail");
+    const welcomeMessage = document.getElementById("welcomeMessage");
+
+    function showRegister() {
+      loginForm.style.display = "none";
+      registerForm.style.display = "block";
+      profileForm.style.display = "none";
+    }
+
+    function showLogin() {
+      registerForm.style.display = "none";
+      loginForm.style.display = "block";
+      profileForm.style.display = "none";
+    }
+
+    async function register() {
+      const name = document.getElementById("regName").value;
+      const email = document.getElementById("regEmail").value;
+      const password = document.getElementById("regPassword").value;
+
+      const res = await fetch(`${API}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password })
+      });
+
+      const data = await res.json();
+      alert(data.message || data.error);
+
+      if (res.ok) showLogin();
+    }
+
+    async function login() {
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+
+      const res = await fetch(`${API}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) return alert(data.error);
+
+      localStorage.setItem("token", data.token);
+      showProfile();
+    }
+
+    async function showProfile() {
+      const token = localStorage.getItem("token");
+      if (!token) return showLogin();
+
+      const res = await fetch(`${API}/profile`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+
+      const data = await res.json();
+
+      loginForm.style.display = "none";
+      registerForm.style.display = "none";
+      profileForm.style.display = "block";
+
+      // Show welcome message
+      welcomeMessage.textContent = `Welcome, ${data.user.name || data.user.email}!`;
+
+      profileId.textContent = data.user.id;
+      profileName.textContent = data.user.name || "N/A";
+      profileEmail.textContent = data.user.email;
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      showLogin();
+    }
+
+    // Auto-check token
+    if (localStorage.getItem("token")) showProfile();
+  </script>
+
+
+</body>
+</html>
